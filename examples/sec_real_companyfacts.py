@@ -43,10 +43,19 @@ def annual_entries(companyfacts:dict,*,tag:str="EarningsPerShareBasic",
             selected.append(item)
     return sorted(selected,key=lambda x:(x["end"],x["filed"],x["accn"]))
 
-def run(cik:int,symbol:str,*,user_agent:str,output:Path,tag:str)->dict:
-    if not user_agent or "@" not in user_agent:
-        raise ValueError("Set CHRONOS_SEC_USER_AGENT to a genuine contact identity")
-    doc=download_companyfacts(cik,user_agent=user_agent)
+def run(cik:int,symbol:str,*,user_agent:str,output:Path,tag:str,
+        source_json:Path|None=None)->dict:
+    """Process a live SEC fetch or a previously downloaded raw SEC response."""
+    if source_json is None:
+        if not user_agent or "@" not in user_agent:
+            raise ValueError("Set CHRONOS_SEC_USER_AGENT to a genuine contact identity")
+        doc=download_companyfacts(cik,user_agent=user_agent)
+    else:
+        doc=json.loads(source_json.read_text(encoding="utf-8"),parse_float=Decimal)
+    if int(doc.get("cik",-1))!=cik:
+        raise ValueError("Requested CIK does not match SEC document")
+    canonical=json.dumps(doc,sort_keys=True,default=str,separators=(",",":")).encode("utf-8")
+    sha256=hashlib.sha256(canonical).hexdigest()
     entries=annual_entries(doc,tag=tag)
     if not entries:raise RuntimeError("No annual facts matching the requested tag and unit")
     # Select only annual-duration reports; the shared importer also records data
@@ -80,6 +89,8 @@ def run(cik:int,symbol:str,*,user_agent:str,output:Path,tag:str)->dict:
                 "accessions":[v["accession"] for v in versions]})
     payload={
         "source_url":SEC_URL.format(cik=cik),
+        "source_sha256_canonical_json":sha256,
+        "loaded_from":str(source_json) if source_json is not None else "live SEC API",
         "retrieved_at_utc":datetime.now(timezone.utc).isoformat(),
         "cik":cik,"entity_name":doc.get("entityName"),
         "symbol":symbol,"tag":tag,"unit":"USD/shares",
@@ -100,10 +111,12 @@ def main()->None:
     parser.add_argument("--symbol",default="AAPL")
     parser.add_argument("--tag",default="EarningsPerShareBasic")
     parser.add_argument("--output",type=Path,default=Path("evidence/sec-companyfacts-report.json"))
+    parser.add_argument("--source-json",type=Path,default=None,
+                        help="Offline processing of a raw SEC companyfacts response")
     args=parser.parse_args()
     result=run(args.cik,args.symbol,
                user_agent=os.environ.get("CHRONOS_SEC_USER_AGENT",""),
-               output=args.output,tag=args.tag)
+               output=args.output,tag=args.tag,source_json=args.source_json)
     print(json.dumps(result,indent=2))
 if __name__=="__main__":
     main()

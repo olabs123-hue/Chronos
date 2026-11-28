@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'">
+<title>Chronos — Point-in-Time Financial Data</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#ecf6f5;background:#071323}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 10%,#1a3b49,transparent 47%),#071323;min-height:100vh}
+a{color:#6fe8cb}main{max-width:1080px;margin:auto;padding:38px 23px 80px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #34475b;padding:25px max(23px,calc((100vw - 1034px)/2));gap:15px;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:800;letter-spacing:-1px}.logo span{background:#58dbc1;color:#102b30;border-radius:10px;padding:5px 11px;margin-right:10px}
+.tag{border:1px solid #3f827a;border-radius:20px;padding:6px 13px;font-size:11px;color:#9ae8d2;font-weight:700;letter-spacing:1px}
+h1{font-size:clamp(32px,5vw,48px);letter-spacing:-1.8px;line-height:1.1;margin:10px 0 13px}h2{font-size:18px;margin:0 0 18px}
+p{color:#aebed2}.lead{font-size:17px;max-width:720px}.kicker{color:#60dcc3;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:2px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:32px 0}.card,.panel{background:#101d2d;border:1px solid #294052;border-radius:17px;box-shadow:0 8px 22px #0002}
+.card{padding:20px}.num{font-size:33px;font-weight:800;letter-spacing:-1px;margin-top:8px}.muted{color:#a2b2c7;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{padding:26px;margin-bottom:20px}
+label{color:#bfcdd9;display:block;font-size:13px;font-weight:700;margin-bottom:8px}select,input{width:100%;padding:12px;color:#effbf9;background:#091626;border:1px solid #405568;border-radius:10px;font-size:15px}
+input:focus,select:focus{outline:2px solid #65dfcb}button{background:#60dfc4;border:0;border-radius:10px;padding:12px 20px;font-weight:800;color:#052522;cursor:pointer}
+.row{display:flex;gap:13px;flex-wrap:wrap;align-items:flex-end}.row .item{flex:1;min-width:150px}
+.kresult{font-size:55px;letter-spacing:-2px;font-weight:800;color:#69f3d4;line-height:1.1;margin:14px 0 3px}.hint{font-size:12px;color:#8ca8bf}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #2d4155;font-size:13px}th{color:#8ca7bd}td{color:#e2f2ed}tr:last-child td{border-bottom:0}
+.notice{margin-top:30px;padding:16px 20px;border:1px solid #426e67;border-radius:13px;background:#15302e;color:#bfe9dd;font-size:13px}
+code{font-family:ui-monospace,Consolas,monospace;color:#7ae3ca}
+.pill{display:inline-block;padding:3px 9px;background:#1d3947;border-radius:10px;font-size:11px;color:#9dc5d0}
+@media(max-width:780px){.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media(max-width:500px){.cards{grid-template-columns:1fr}main{padding:22px 14px}.panel{padding:17px}}
+</style></head><body>
+<header><div class="logo"><span>◷</span> CHRONOS <small class="muted">/ research lab</small></div><div class="tag">PUBLIC STATIC PREVIEW · FICTIONAL DATA</div></header>
+<main><div class="kicker">Financial data with time awareness</div><h1>The past, as it was known.</h1><p class="lead">Financial statements are revised. Chronos keeps both the date a value applies to and the date that value became known—so historical research doesn't silently use future information.</p>
+<div class="cards"><div class="card"><div class="muted">Sample instruments</div><div class="num">2</div><span class="pill">Fictional EPS histories</span></div>
+<div class="card"><div class="muted">Knowledge revisions</div><div class="num">2</div><span class="pill">Immutable corrections</span></div>
+<div class="card"><div class="muted">Temporal query rule</div><div class="num">2×</div><span class="pill">Valid time + knowledge time</span></div></div>
+<div class="grid"><section class="panel"><h2>Run a historical query</h2>
+<div class="row"><div class="item"><label for="security">Instrument</label><select id="security"><option value="AAPL">AAPL</option><option value="MSFT">MSFT</option></select></div>
+<div class="item"><label for="cutoff">What was known on?</label><input id="cutoff" type="date" value="2024-03-03"></div></div>
+<p><button id="run">Query history</button></p>
+<div class="muted">EPS for fiscal period ending Dec 31, 2023</div><div id="value" class="kresult">—</div><div id="source" class="muted" aria-live="polite"></div></section>
+<section class="panel"><h2>What makes the answer safe?</h2><p>Chronos checks that <code>valid_at</code> and <code>known_at</code> are no later than the historical cutoff.</p><p>For example, a correction published on April 10 cannot alter what a March 3 analyst would have known.</p><p class="hint">This preview is browser-only and does not call a public backend or transmit user data.</p></section></div>
+<section class="panel"><h2>Recorded revision history</h2><div style="overflow:auto"><table><thead><tr><th>Instrument</th><th>Fiscal valid date</th><th>Known from</th><th>EPS value</th><th>Status</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<section class="panel"><h2>Engineering features behind the full local application</h2><p>The installable Python package adds SQLite and PostgreSQL backends, Parquet interchange, Polars analytics, point-in-time query grammar, corporate actions and data-quality checks. Run the local FastAPI dashboard for data exploration and your own records.</p>
+<a href="https://github.com/olabs123-hue/Chronos">View source code and setup on GitHub</a></section>
+<div class="notice">Demo only. AAPL and MSFT names are illustrative; all EPS values in this page are invented. This page does not access live exchanges, EDGAR, credentials or a trading system. No real financial data is represented.</div>
+</main><script>
+"use strict";
+const rows=[
+{symbol:"AAPL",valid:"2023-12-31",known:"2024-02-01",value:"2.00",source:"Original fictional report"},
+{symbol:"AAPL",valid:"2023-12-31",known:"2024-04-10",value:"1.95",source:"Fictional revision"},
+{symbol:"MSFT",valid:"2023-12-31",known:"2024-02-03",value:"3.10",source:"Original fictional report"},
+{symbol:"MSFT",valid:"2023-12-31",known:"2024-04-15",value:"3.15",source:"Fictional revision"}];
+const $=id=>document.getElementById(id);
+function apply(){const symbol=$("security").value,cutoff=$("cutoff").value;
+const eligible=rows.filter(r=>r.symbol===symbol&&r.valid<=cutoff&&r.known<=cutoff)
+.sort((a,b)=>b.valid.localeCompare(a.valid)||b.known.localeCompare(a.known));
+$("value").textContent=eligible.length?eligible[0].value:"—";
+$("source").textContent=eligible.length?eligible[0].source+" · known since "+eligible[0].known:"No observation known by this cutoff";
+const body=$("history");body.replaceChildren();
+for(const r of rows.filter(x=>x.symbol===symbol)){const tr=document.createElement("tr");
+for(const v of [r.symbol,r.valid,r.known,r.value,r.known<=cutoff?"Visible":"Future at cutoff"]){const td=document.createElement("td");td.textContent=v;tr.append(td)}body.append(tr)}}
+$("run").addEventListener("click",apply);$("security").addEventListener("change",apply);$("cutoff").addEventListener("change",apply);apply();
+</script></body></html>

@@ -1,0 +1,39 @@
+{
+  "cik": 320193,
+  "entityName": "FICTIONAL TEST FIXTURE – not real Apple data",
+  "facts": {
+    "us-gaap": {
+      "EarningsPerShareBasic": {
+        "label": "EPS",
+        "description": "Synthetic revised filings",
+        "units": {
+          "USD/shares": [
+            {
+              "start": "2023-01-01",
+              "end": "2023-12-31",
+              "filed": "2024-02-01",
+              "accn": "0000000000-24-000001",
+              "form": "10-K",
+              "val": 2
+            },
+            {
+              "start": "2023-01-01",
+              "end": "2023-12-31",
+              "filed": "2024-04-10",
+              "accn": "0000000000-24-000002",
+              "form": "10-K/A",
+              "val": 1.95
+            },
+            {
+              "end": "2023-09-30",
+              "filed": "2023-11-10",
+              "accn": "0000000000-23-000003",
+              "form": "10-Q",
+              "val": 1.5
+            }
+          ]
+        }
+      }
+    }
+  }
+}

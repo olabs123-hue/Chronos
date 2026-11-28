@@ -5,6 +5,20 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chronos
+          POSTGRES_PASSWORD: chronos-ci-only
+          POSTGRES_DB: chronos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chronos -d chronos_test"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      CHRONOS_TEST_POSTGRES_DSN: postgresql://chronos:chronos-ci-only@localhost:5432/chronos_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

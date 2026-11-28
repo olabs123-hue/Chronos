@@ -1,0 +1,31 @@
+name: Repeatable Chronos synthetic benchmarks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'benchmarks/**'
+      - 'src/chronos/parquet_io.py'
+      - 'src/chronos/polars_query.py'
+      - '.github/workflows/benchmark.yml'
+  pull_request:
+    paths:
+      - 'benchmarks/**'
+      - 'src/chronos/parquet_io.py'
+      - 'src/chronos/polars_query.py'
+      - '.github/workflows/benchmark.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[dev,api]'
+      - run: python benchmarks/repeatable.py --rows 10000 --rounds 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronos-synthetic-benchmarks
+          path: benchmark-results/chronos-repeatable.json
+          if-no-files-found: error

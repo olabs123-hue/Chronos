@@ -1,0 +1,42 @@
+name: Publish safe static Chronos preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: chronos-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static-only safety gate
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html=Path('site/index.html').read_text()
+          assert '<html' in html and 'FICTIONAL' in html
+          assert "default-src 'none'" in html
+          assert 'fetch(' not in html and 'XMLHttpRequest' not in html
+          assert 'api_key' not in html.lower() and 'CHRONOS_DB' not in html
+          assert not list(Path('site').glob('**/*.py'))
+          print('Static synthetic-only release gate passed')
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

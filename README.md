@@ -82,7 +82,7 @@ an actual operator identity and was not run as part of CI. Filed dates
 are used as a conservative end-of-day UTC proxy, not intraday availability.
 
 Every Python package module is checked by mypy with
-`--check-untyped-defs --disallow-untyped-defs` (not full `--strict`).
+`--strict --ignore-missing-imports` (optional third-party stub exception).
 ## Features
 
 - Append-only bitemporal SQLite and optional PostgreSQL observations with UTC times, exact decimal numbers, and database mutation guards.

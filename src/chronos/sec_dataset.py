@@ -17,7 +17,7 @@ import hashlib
 import json
 import os
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -185,14 +185,57 @@ def verify_dataset(manifest_path: Path) -> dict[str, Any]:
     return {"companies": len(sources), "facts": len(payload), "verified": True}
 
 
+
+def load_verified_evidence(manifest_path: Path, store: "ChronosStore") -> int:
+    """Only ingest facts after re-verifying their raw SEC responses.
+
+    This is research-grade point-in-time EPS data. Repeated comparative periods
+    are new immutable disclosures, not proof of economic restatement.
+    """
+    from .model import Observation
+    from .store import ChronosStore
+    if not isinstance(store, ChronosStore):
+        raise TypeError("Expected an open ChronosStore")
+    verify_dataset(manifest_path)
+    root = manifest_path.parent
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    facts = json.loads((root / manifest["facts_file"]).read_text(encoding="utf-8"))
+    observations = []
+    for item in facts:
+        valid = datetime.combine(date.fromisoformat(item["period_end"]),
+                                 time.max, tzinfo=timezone.utc)
+        known = datetime.combine(date.fromisoformat(item["known_day"]),
+                                 time.max, tzinfo=timezone.utc)
+        observations.append(Observation(
+            item["instrument"], TAG, valid, known, Decimal(item["value"]),
+            source=(f'SEC companyfacts CIK{item["cik"]:010d} '
+                    f'accession {item["accession"]} period '
+                    f'{item["period_start"]}:{item["period_end"]}; '
+                    f'filed-day UTC proxy')
+        ))
+    store.append_many(observations)
+    return len(observations)
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build/verify SEC companyfacts evidence")
     parser.add_argument("--output", type=Path, default=Path("evidence/sec-research"))
     parser.add_argument("--verify", type=Path, default=None)
+    parser.add_argument("--load-db", type=Path, default=None,
+                        help="Import an independently verified manifest into a new SQLite DB")
     args = parser.parse_args()
     if args.verify is not None:
-        print(json.dumps(verify_dataset(args.verify), indent=2))
+        if args.load_db is not None:
+            if args.load_db.exists():
+                raise FileExistsError("Refusing to overwrite an existing database")
+            from .store import ChronosStore
+            with ChronosStore(args.load_db) as store:
+                count = load_verified_evidence(args.verify, store)
+            print(json.dumps({"imported": count, "database": str(args.load_db)}))
+        else:
+            print(json.dumps(verify_dataset(args.verify), indent=2))
         return
+    if args.load_db is not None:
+        parser.error("--load-db requires --verify manifest.json")
     result = build_dataset(
         user_agent=os.environ.get("CHRONOS_SEC_USER_AGENT", ""), output=args.output
     )

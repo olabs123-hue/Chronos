@@ -83,6 +83,24 @@ are used as a conservative end-of-day UTC proxy, not intraday availability.
 
 Every Python package module is checked by mypy with
 `--strict --ignore-missing-imports` (optional third-party stub exception).
+## Verified public SEC EDGAR notebook — Apple and Microsoft
+
+An **offline, executable Jupyter demo with real SEC 10-K figures** is available
+at [`notebooks/sec_edgar_apple_microsoft_real_filings.ipynb`](notebooks/sec_edgar_apple_microsoft_real_filings.ipynb).
+It uses 12 sourced basic-EPS disclosures from four actual 2023–2024 SEC
+filings across Apple and Microsoft, preserving the primary SEC filing URLs,
+accession IDs, filed-day cutoffs and historical values.
+
+```bash
+python examples/verified_sec_multicompany.py
+python -m pytest tests/test_sec_real_multicompany.py tests/test_sec_real_notebook.py -q
+```
+
+**Scope:** these are manually curated real SEC filings, **not** a raw SEC
+companyfacts API download or byte-level hash-verified SEC response.
+See [primary sources and limits](docs/REAL_SEC_TWO_COMPANY_DEMO.md).
+The separate private-secret-backed live SEC companyfacts workflow
+still requires a successful operator-run execution.
 ## Features
 
 - Append-only bitemporal SQLite and optional PostgreSQL observations with UTC times, exact decimal numbers, and database mutation guards.

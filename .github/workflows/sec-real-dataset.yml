@@ -1,0 +1,35 @@
+name: Operator-verified real SEC companyfacts snapshot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sec-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHRONOS_SEC_USER_AGENT: ${{ secrets.CHRONOS_SEC_USER_AGENT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require privately configured SEC contact
+        run: |
+          if [ -z "$CHRONOS_SEC_USER_AGENT" ]; then
+            echo 'Configure repository secret CHRONOS_SEC_USER_AGENT with your genuine SEC research contact.'
+            exit 1
+          fi
+      - run: python -m pip install -e '.[dev,api]'
+      - name: Download, hash and revalidate Apple and Microsoft SEC companyfacts
+        run: python -m chronos.sec_dataset --output evidence/sec-research
+      - name: Independently reconstruct annual facts from downloaded sources
+        run: python -m chronos.sec_dataset --verify evidence/sec-research/manifest.json
+      - name: Load verified annual EPS into a brand-new research database
+        run: python -m chronos.sec_dataset --verify evidence/sec-research/manifest.json --load-db evidence/chronos-sec.sqlite3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronos-verified-real-sec-companyfacts
+          path: evidence/sec-research/
+          retention-days: 7
+          if-no-files-found: error

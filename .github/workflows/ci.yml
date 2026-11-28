@@ -12,3 +12,25 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e '.[dev,api]'
       - run: python -m pytest -q
+      - name: Check browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html=Path("src/chronos/static/index.html").read_text()
+          script=html.split("<script>",1)[1].split("</script>",1)[0]
+          Path("/tmp/chronos-dashboard.js").write_text(script)
+          PY
+          node --check /tmp/chronos-dashboard.js
+      - name: Build wheel and verify dashboard included
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir /tmp/chronos-wheel
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          wheels=list(Path("/tmp/chronos-wheel").glob("*.whl"))
+          assert len(wheels)==1, wheels
+          with ZipFile(wheels[0]) as archive:
+              paths=archive.namelist()
+              assert any(p.endswith("chronos/static/index.html") for p in paths), paths
+          print("Standalone dashboard present in wheel")
+          PY

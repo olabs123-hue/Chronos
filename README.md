@@ -55,6 +55,34 @@ python examples/verified_sec_history.py
 
 Or open `notebooks/verified_sec_two_filing_demo.ipynb`.
 Read [v0.6 measured evidence and limitations](docs/V0_6_PERFORMANCE_AND_SEC_EVIDENCE.md).
+## v0.7: Reproducible SEC companyfacts and package-wide type checks
+
+Chronos now includes an **operator-run, two-company SEC companyfacts research
+pipeline** for Apple (CIK 320193) and Microsoft (CIK 789019). It downloads
+genuine raw SEC API responses using the operator's identifying User-Agent,
+derives annual basic EPS observations with source accession and filing dates,
+records SHA-256 source digests, and validates those digests before loading
+observations into a new SQLite research database.
+
+```bash
+python -m pip install -e '.[dev,api]'
+# Set CHRONOS_SEC_USER_AGENT to your real SEC contact identity first
+python -m chronos.sec_dataset --output evidence/sec-research
+python -m chronos.sec_dataset --verify evidence/sec-research/manifest.json
+python -m chronos.sec_dataset --verify evidence/sec-research/manifest.json --load-db chronos-sec.sqlite3
+```
+
+Notebook: [`notebooks/sec_companyfacts_multi_company.ipynb`](notebooks/sec_companyfacts_multi_company.ipynb).
+Full reproducibility, Windows PowerShell commands and limitations:
+[v0.7 verification guide](docs/V0_7_FINAL_VERIFICATION.md).
+
+**Note:** CI uses synthetic companyfacts fixtures. A real two-filing Apple
+example is also included, but the live two-company SEC download requires
+an actual operator identity and was not run as part of CI. Filed dates
+are used as a conservative end-of-day UTC proxy, not intraday availability.
+
+Every Python package module is checked by mypy with
+`--check-untyped-defs --disallow-untyped-defs` (not full `--strict`).
 ## Features
 
 - Append-only bitemporal SQLite and optional PostgreSQL observations with UTC times, exact decimal numbers, and database mutation guards.

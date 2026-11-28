@@ -4,7 +4,7 @@ from datetime import date,datetime,time,timezone
 from decimal import Decimal
 from pathlib import Path
 import json
-from typing import Any
+from typing import Any, cast
 from urllib.request import Request,urlopen
 from .model import Observation
 from .store import ChronosStore
@@ -34,7 +34,10 @@ def download_companyfacts(cik:int,*,user_agent:str,timeout:float=15)->dict[str, 
     url=f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
     request=Request(url,headers={"User-Agent":user_agent,"Accept":"application/json"})
     with urlopen(request,timeout=timeout) as response:
-        return json.load(response,parse_float=Decimal)
+        result = json.load(response,parse_float=Decimal)
+        if not isinstance(result, dict):
+            raise ValueError('SEC companyfacts response must be a JSON object')
+        return cast(dict[str, Any], result)
 
 def ingest_file(path:str|Path,store:ChronosStore,*,taxonomy:str,tag:str,unit:str,
                 instrument:str)->int:

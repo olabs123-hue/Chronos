@@ -1,0 +1,15 @@
+{
+  "source_type": "MANUALLY TRANSCRIBED FROM SEC 10-K, NOT COMPANYFACTS API RESPONSE",
+  "source_document": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+  "source_index": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.html",
+  "cik": 320193,
+  "entity": "Apple Inc.",
+  "accession": "0000320193-24-000123",
+  "form": "10-K",
+  "filed": "2024-11-01",
+  "period_end": "2024-09-28",
+  "tag": "EarningsPerShareBasic",
+  "unit": "USD/shares",
+  "value": "6.11",
+  "verification": "Basic EPS in consolidated statements of operations (FY2024); filed date from SEC filing index. No amendment/restatement claim."
+}

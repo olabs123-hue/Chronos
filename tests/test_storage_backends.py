@@ -26,7 +26,7 @@ def test_parquet_round_trip(tmp_path):
         assert import_parquet(copy,file)==len(OBS)
         assert copy.count()==len(OBS)
         assert [r.observation for r in copy.history("AAPL","eps")]==[
-            r.observation for r in sorted(
+            r for r in sorted(
                 [r for r in OBS if r.instrument=="AAPL"],
                 key=lambda o:(o.known_at,o.valid_at))]
         assert QueryEngine(copy).execute('eps(AAPL, MSFT).as_of("2024-03-03")')=={

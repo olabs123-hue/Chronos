@@ -20,12 +20,12 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.request import Request, urlopen
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .store import ChronosStore
 
-from .sec import download_companyfacts
 
 SEC_BASE = "https://data.sec.gov/api/xbrl/companyfacts/"
 COMPANIES: dict[str, int] = {"AAPL": 320193, "MSFT": 789019}
@@ -40,6 +40,23 @@ def canonical_bytes(document: object) -> bytes:
 
 def digest(document: object) -> str:
     return hashlib.sha256(canonical_bytes(document)).hexdigest()
+
+
+def download_raw_companyfacts(cik: int, *, user_agent: str) -> bytes:
+    """Retrieve and preserve the SEC's exact response bytes in one request."""
+    if not 1 <= cik <= 9_999_999_999:
+        raise ValueError("Invalid CIK")
+    if "@" not in user_agent or len(user_agent.strip()) < 10:
+        raise ValueError("A genuine SEC research contact is required")
+    request = Request(
+        f"{SEC_BASE}CIK{cik:010d}.json",
+        headers={"User-Agent": user_agent, "Accept": "application/json"},
+    )
+    with urlopen(request, timeout=20) as response:
+        raw = response.read(100_000_001)
+    if len(raw) > 100_000_000:
+        raise ValueError("SEC companyfacts response exceeds 100 MB limit")
+    return raw
 
 
 @dataclass(frozen=True)
@@ -121,17 +138,22 @@ def build_dataset(*, user_agent: str, output: Path,
     sources: list[dict[str, Any]] = []
     facts: list[AnnualFact] = []
     for symbol, cik in sorted(selected.items()):
-        doc = (downloaded_documents[symbol] if downloaded_documents is not None
-               else download_companyfacts(cik, user_agent=user_agent))
+        if downloaded_documents is not None:
+            # Offline synthetic tests supply a JSON object, not an HTTP response.
+            raw_bytes = canonical_bytes(downloaded_documents[symbol])
+        else:
+            raw_bytes = download_raw_companyfacts(cik, user_agent=user_agent)
+        doc = json.loads(raw_bytes.decode("utf-8"), parse_float=Decimal)
         selected_facts = annual_facts(doc, symbol, cik)
         if not selected_facts:
             raise ValueError(f"No complete annual EPS records for {symbol}")
         filename = f"{symbol}-CIK{cik:010d}.json"
-        (raw_dir / filename).write_bytes(canonical_bytes(doc) + b"\n")
+        (raw_dir / filename).write_bytes(raw_bytes)
         sources.append({
             "symbol": symbol, "cik": cik,
             "url": f"{SEC_BASE}CIK{cik:010d}.json",
-            "raw_file": f"raw/{filename}", "sha256": digest(doc),
+            "raw_file": f"raw/{filename}",
+            "sha256": hashlib.sha256(raw_bytes).hexdigest(),
             "record_count": len(selected_facts),
         })
         facts.extend(selected_facts)
@@ -169,9 +191,10 @@ def verify_dataset(manifest_path: Path) -> dict[str, Any]:
         raw_path = (root / entry["raw_file"]).resolve()
         if not raw_path.is_relative_to(root.resolve()):
             raise ValueError("Source path escapes evidence directory")
-        raw = json.loads(raw_path.read_text(encoding="utf-8"), parse_float=Decimal)
-        if digest(raw) != entry["sha256"]:
+        raw_bytes = raw_path.read_bytes()
+        if hashlib.sha256(raw_bytes).hexdigest() != entry["sha256"]:
             raise ValueError("SEC raw source checksum mismatch")
+        raw = json.loads(raw_bytes.decode("utf-8"), parse_float=Decimal)
         rederived = annual_facts(raw, entry["symbol"], int(entry["cik"]))
         if len(rederived) != entry["record_count"]:
             raise ValueError("SEC fact count mismatch")

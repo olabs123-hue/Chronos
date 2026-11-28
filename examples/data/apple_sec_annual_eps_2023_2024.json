@@ -1,0 +1,51 @@
+{
+  "title": "Apple SEC Form 10-K annual basic EPS comparative disclosures",
+  "data_origin": "Values manually extracted from official SEC Forms 10-K, not a direct companyfacts JSON export",
+  "unit": "USD/shares",
+  "instrument": "AAPL",
+  "field": "EarningsPerShareBasic",
+  "cik": 320193,
+  "filings": [
+    {
+      "accession": "0000320193-23-000106",
+      "filed": "2023-11-03",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+      "filing_index_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/0000320193-23-000106-index.htm",
+      "facts": [
+        {
+          "period_end": "2023-09-30",
+          "value": "6.16"
+        },
+        {
+          "period_end": "2022-09-24",
+          "value": "6.15"
+        },
+        {
+          "period_end": "2021-09-25",
+          "value": "5.67"
+        }
+      ]
+    },
+    {
+      "accession": "0000320193-24-000123",
+      "filed": "2024-11-01",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+      "filing_index_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/0000320193-24-000123-index.html",
+      "facts": [
+        {
+          "period_end": "2024-09-28",
+          "value": "6.11"
+        },
+        {
+          "period_end": "2023-09-30",
+          "value": "6.16"
+        },
+        {
+          "period_end": "2022-09-24",
+          "value": "6.15"
+        }
+      ]
+    }
+  ],
+  "limitations": "The filed day is used as an end-of-day UTC proxy. Comparative-period values repeated across annual reports are not necessarily restatements. This is a small manually verified dataset and does not constitute live ingestion."
+}

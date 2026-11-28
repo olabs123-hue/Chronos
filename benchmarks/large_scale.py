@@ -44,6 +44,20 @@ def stream_parquet(store:ChronosStore,path:Path)->None:
                      for row in batch]
             writer.write_table(pa.Table.from_pylist(records,schema=schema))
 
+def legacy_sqlite_window(store:ChronosStore,*,cutoff:datetime)->Decimal|None:
+    """Old full-history window ranking: used only as a measured baseline."""
+    from chronos.store import stamp
+    rows=store._db.execute("""WITH ranked AS (
+        SELECT value,valid_at,ROW_NUMBER() OVER (
+            PARTITION BY valid_at ORDER BY known_at DESC,id DESC
+        ) AS rn
+        FROM observations
+        WHERE instrument=? AND field=? AND valid_at<=? AND known_at<=?
+    ) SELECT value FROM ranked WHERE rn=1 ORDER BY valid_at DESC LIMIT ?""",
+        ("S00","px_last",stamp(cutoff),stamp(cutoff),20)).fetchall()
+    values=[Decimal(row["value"]) for row in rows]
+    return sum(values,Decimal(0))/Decimal(len(values)) if values else None
+
 def summarize(values:list[float])->dict[str,float]:
     ordered=sorted(values)
     p95_index=max(0,int((0.95*len(ordered)+0.999999))-1)
@@ -69,7 +83,7 @@ def benchmark(rows:int,rounds:int,out:Path)->dict:
         engine=QueryEngine(store,cache_size=0)
         last=max(10,rows//SYMBOLS)
         offsets=[last//4,last//2,(3*last)//4]
-        samples={"sqlite":[],"pandas":[],"polars":[]}
+        samples={"sqlite":[],"sqlite_window_legacy":[],"pandas":[],"polars":[]}
         cutoff_dates=[(BASE+timedelta(days=day)).date().isoformat() for day in offsets]
         setup_s=time.perf_counter()-start_setup
 
@@ -81,6 +95,9 @@ def benchmark(rows:int,rounds:int,out:Path)->dict:
                 sqlite_result=engine.execute(expression)["S00"]
                 samples["sqlite"].append(time.perf_counter()-started)
                 started=time.perf_counter()
+                legacy_result=legacy_sqlite_window(store,cutoff=cutoff)
+                samples["sqlite_window_legacy"].append(time.perf_counter()-started)
+                started=time.perf_counter()
                 polars_result=execute_parquet(expression,parquet)["S00"]
                 samples["polars"].append(time.perf_counter()-started)
                 started=time.perf_counter()
@@ -91,13 +108,14 @@ def benchmark(rows:int,rounds:int,out:Path)->dict:
                 nums=[Decimal(v) for v in latest["value"].to_list()]
                 pandas_result=(sum(nums,Decimal(0))/Decimal(len(nums))) if nums else None
                 samples["pandas"].append(time.perf_counter()-started)
-                if not sqlite_result==polars_result==pandas_result:
+                if not sqlite_result==legacy_result==polars_result==pandas_result:
                     raise AssertionError(f"Different answers: {expression}")
 
     output={"rows":rows,"rounds":rounds,"queries_per_engine":3*rounds,
             "cutoff_dates":cutoff_dates,"query":"px_last(S00).rolling_mean(20).as_of(date)",
             "python":platform.python_version(),
             "synthetic":True,"exact_decimal_equivalence":True,"cache":"SQLite query cache disabled",
+            "sqlite_strategy":"bounded indexed seeks vs original full-history ROW_NUMBER ranking",
             "summary":{engine:summarize(timings) for engine,timings in samples.items()},
             "peak_process_rss_kib_linux":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
             "dataset_setup_seconds_excluded":setup_s,

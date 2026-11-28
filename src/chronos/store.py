@@ -44,6 +44,8 @@ class ChronosStore:
             cur=self._db.execute("INSERT INTO observations(instrument,field,valid_at,known_at,value,source) VALUES (?,?,?,?,?,?)",
                 (observation.instrument,observation.field,stamp(observation.valid_at),stamp(observation.known_at),str(observation.value),observation.source))
         self._generation+=1
+        if cur.lastrowid is None:
+            raise RuntimeError('SQLite insert did not return a row id')
         return int(cur.lastrowid)
     def append_many(self,observations:list[Observation])->None:
         records=[(o.instrument,o.field,stamp(o.valid_at),stamp(o.known_at),str(o.value),o.source) for o in observations]
@@ -106,6 +108,8 @@ class ChronosStore:
             (action.instrument,action.kind,stamp(action.effective_at),stamp(action.known_at),
              str(action.numerator),str(action.denominator),str(action.cash),action.new_symbol))
         self._generation+=1
+        if cur.lastrowid is None:
+            raise RuntimeError('SQLite insert did not return a row id')
         return int(cur.lastrowid)
     def actions_as_of(self,instrument:str,*,as_of:datetime,through:datetime):
         from .actions import CorporateAction

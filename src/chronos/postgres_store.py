@@ -80,6 +80,8 @@ class PostgresChronosStore:
                 (observation.instrument,observation.field,observation.valid_at,observation.known_at,
                  str(observation.value),observation.source)).fetchone()
         self._db.commit()
+        if row is None:
+            raise RuntimeError('PostgreSQL INSERT returned no identity')
         self._generation += 1
         return int(row[0])
 
@@ -122,4 +124,7 @@ class PostgresChronosStore:
         return sum(values,Decimal(0))/Decimal(len(values)) if window>1 else values[0]
 
     def count(self) -> int:
-        return int(self._db.execute("SELECT count(*) FROM chronos_observations").fetchone()[0])
+        row = self._db.execute("SELECT count(*) FROM chronos_observations").fetchone()
+        if row is None:
+            raise RuntimeError("PostgreSQL count returned no row")
+        return int(row[0])

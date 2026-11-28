@@ -24,10 +24,10 @@ def seed(path:str|Path)->dict[str,int]:
     with ChronosStore(path) as db:
         rows=[
             # The financial values in this file are invented demo values.
-            Observation("AAPL","eps",t("2023-12-31"),t("2024-02-01"),"2.00","FICTIONAL DEMO"),
-            Observation("AAPL","eps",t("2023-12-31"),t("2024-04-10"),"1.95","FICTIONAL DEMO revision"),
-            Observation("MSFT","eps",t("2023-12-31"),t("2024-02-03"),"3.10","FICTIONAL DEMO"),
-            Observation("MSFT","eps",t("2023-12-31"),t("2024-04-15"),"3.15","FICTIONAL DEMO revision"),
+            Observation("AAPL","eps",t("2023-12-31"),t("2024-02-01"),Decimal("2.00"),"FICTIONAL DEMO"),
+            Observation("AAPL","eps",t("2023-12-31"),t("2024-04-10"),Decimal("1.95"),"FICTIONAL DEMO revision"),
+            Observation("MSFT","eps",t("2023-12-31"),t("2024-02-03"),Decimal("3.10"),"FICTIONAL DEMO"),
+            Observation("MSFT","eps",t("2023-12-31"),t("2024-04-15"),Decimal("3.15"),"FICTIONAL DEMO revision"),
         ]
         for month in range(1,7):
             for instrument,base in (("AAPL",Decimal("100")),("MSFT",Decimal("200"))):

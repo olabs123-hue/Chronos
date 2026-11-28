@@ -5,6 +5,7 @@ from datetime import datetime,timezone,timedelta
 from decimal import Decimal
 import re
 from .store import ChronosStore,stamp
+from .model import StoredObservation
 
 GRAMMAR=re.compile(r'^\s*([A-Za-z][A-Za-z_0-9]*)\(([A-Z][A-Z0-9._-]*(?:\s*,\s*[A-Z][A-Z0-9._-]*)*)\)(?:\.rolling_mean\(([1-9][0-9]{0,3})\))?\.as_of\("(\d{4}-\d{2}-\d{2})"\)\s*$')
 @dataclass(frozen=True,slots=True)
@@ -30,7 +31,7 @@ def parse(expression:str)->QueryPlan:
 def reference(store:ChronosStore,plan:QueryPlan)->dict[str,Decimal|None]:
     answer={}
     for symbol in plan.instruments:
-        versions={}
+        versions: dict[datetime, StoredObservation] = {}
         for row in store.history(symbol,plan.field):
             o=row.observation
             if o.known_at>plan.as_of or o.valid_at>plan.as_of:continue
@@ -46,8 +47,8 @@ class QueryEngine:
         if cache_size<0:raise ValueError("invalid cache size")
         self.store=store
         self.cache_size=cache_size
-        self._cache={}
-        self._order=[]
+        self._cache: dict[tuple[int, QueryPlan], dict[str, Decimal | None]] = {}
+        self._order: list[tuple[int, QueryPlan]] = []
     def execute(self,expression:str,*,optimized:bool=True)->dict[str,Decimal|None]:
         plan=parse(expression)
         if not optimized:return reference(self.store,plan)

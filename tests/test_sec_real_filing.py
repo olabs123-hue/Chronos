@@ -28,7 +28,7 @@ def test_annual_entries_rejects_quarterly_periods_and_non_finite_values():
         {"start":"2023-10-01","end":"2024-09-28","filed":"2024-11-01","accn":"a","form":"10-K","val":"6.11"},
         {"start":"2024-07-01","end":"2024-09-28","filed":"2024-11-01","accn":"b","form":"10-K","val":"1.60"},
         {"start":"2023-10-01","end":"2024-09-28","filed":"2024-11-01","accn":"c","form":"10-K","val":"NaN"}
-    ]}}}}}}
+    ]}}}}
     got=annual_entries(data)
     assert len(got)==1
     assert got[0]["accn"]=="a"

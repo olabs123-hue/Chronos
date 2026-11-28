@@ -7,13 +7,12 @@
 GitHub Actions checks every module under `src/chronos` using:
 
 ```bash
-python -m mypy --check-untyped-defs --ignore-missing-imports src/chronos
+python -m mypy --strict --ignore-missing-imports src/chronos
 ```
 
-The API and model also retain the stronger `--disallow-untyped-defs` check.
-**This is package-wide type analysis, but not `mypy --strict`**: not every
-function has complete annotations and optional third-party stubs are not enforced.
-Do not describe it as strict repository-wide typing.
+This checks all Chronos package modules in `mypy --strict` mode; an
+`--ignore-missing-imports` exception remains for optional dependency stubs.
+Tests, examples and notebooks are not covered by this package-only gate.
 
 ### Reproducible SEC EDGAR companyfacts dataset
 
@@ -44,7 +43,7 @@ python -m chronos.sec_dataset --output evidence/sec-research
 ```
 
 The operator controls the contact; **do not use a fake identity or hammer SEC**.
-The dataset saves the unmodified semantic JSON contents of both API responses
+The dataset saves the original HTTP response bytes from both SEC APIs
 under `raw/`, records a SHA-256 digest for each, and writes `annual-eps.json`
 plus a manifest. Later verification re-derives annual values from the raw
 responses and rejects modified source files or incorrect CIK identities.
@@ -78,6 +77,10 @@ backtest; acceptance timestamps and trading calendars must be verified separatel
   response fixtures; real SEC downloads require an operator's User-Agent.
 - The separate two-filing genuine Apple dataset remains available at
   `examples/data/apple_sec_annual_eps_2023_2024.json`.
+- A separate manual workflow `.github/workflows/sec-real-dataset.yml` runs the live
+  pipeline only after a legitimate `CHRONOS_SEC_USER_AGENT` repository secret
+  is configured. It uploads a seven-day research artifact. It is deliberately
+  not scheduled and was not exercised in CI without that secret.
 - There is no continually hosted SEC feed and the public GitHub Pages demo
   is still a synthetic static page, not a live API.
 - The v0.6 ~140x query result applies only to the documented selective query

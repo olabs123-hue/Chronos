@@ -27,15 +27,17 @@ python -m pytest tests/test_dashboard.py -q
 
 ## Features
 
-- Append-only bitemporal SQLite observations with UTC times, exact decimal numbers, and immutable database triggers.
+- Append-only bitemporal SQLite and optional PostgreSQL observations with UTC times, exact decimal numbers, and database mutation guards.
 - Historical as-of reads: revisions entered later never rewrite earlier query results.
-- Corporate-action records (splits, cash dividends, symbol changes) with effective and knowledge timestamps. Backward price adjustment is opt-in and is **not** a total-return calculation.
+- Corporate-action records (splits, cash dividends, symbol changes and simplified merger entitlements) with effective and knowledge timestamps. Backward price adjustment is opt-in and is **not** a total-return calculation.
 - Restricted query grammar with a Python reference evaluator, SQL filter pushdown, last-known revisions per date, rolling means, explanation output, and bounded in-memory caching.
 - Data-quality heuristics for stale samples, unexpected date gaps, ratio outliers and revision counts.
 - Read-only localhost FastAPI endpoints for query, revision history, corporate actions, dataset overview and quality reports.
 - Self-contained responsive local research dashboard and deterministic fictional seed dataset.
 - Optional SEC EDGAR companyfacts parser and downloader. A filing date is a **day-level proxy** for known-at time, not verified publication time.
-- Synthetic pandas benchmark and property-based/differential tests, plus GitHub Actions.
+- Schema-checked Parquet history interchange and Polars lazy point-in-time analytics.
+- Repeated correctness-gated SQLite/Polars/pandas benchmarks, plus property-based/differential tests.
+- Standalone synthetic-only public static preview with no backend requests.
 
 ## Install and run
 
@@ -90,10 +92,22 @@ python benchmarks/compare.py --rows 10000
 
 The benchmark checks output equivalence but a **single-run result is not a credible general speed-up claim**.
 
+## Independent backend and analytics development (v0.4)
+
+Optional PostgreSQL backend: install with `python -m pip install -e '.[postgres]'`, then import `PostgresChronosStore` from `chronos.postgres_store`. Its historical query behavior is tested against SQLite using disposable PostgreSQL 16 in CI. It does not yet persist corporate-action events and is not a high-availability database.
+
+Optional Parquet and Polars: install with `python -m pip install -e '.[parquet,analytics]'`. Export an SQLite observation history with `chronos.parquet_io.export_parquet(store, path)` and query a versioned snapshot using `chronos.polars_query.execute_parquet(expression, path)`. Parquet snapshots are immutable files, **not live database replicas**; reimporting a snapshot adds new records.
+
+Repeated synthetic comparison: run `python benchmarks/repeatable.py --rows 10000 --rounds 3`. It compares SQLite, Polars and pandas answers first and outputs a JSON report of multiple timed cohorts. No result establishes production speed or latency.
+
+The `site/index.html` public preview uses fictional figures only, with no API calls or personal data. The localhost FastAPI dashboard is separate and must not be exposed on the Internet.
+
+Merger entitlements are modeled as simplified share/cash conversions; production corporate-action accounting and tax treatment remain outside scope.
+
 ## Technical limitations
 
 Known-at values supplied by callers cannot be independently verified. SEC filed-day timestamps are only a proxy; late amendments, acceptance timestamps and trading calendars require careful handling. Price adjustments are simplified and cannot represent full corporate mergers or total returns. The SQLite-backed in-memory query cache does **not** invalidate on other processes' writes. API has no authorization, tenant isolation, rate limiting or public TLS and **must not be publicly exposed**.
 
-The project does not implement Polars/Arrow, Parquet, a PostgreSQL backend, arbitrary query expressions, a full valid-interval engine, full corporate merger handling, production deployment or a hosted demo. Those require separate development and testing.
+The project does not implement arbitrary query expressions, a full valid-interval engine, complete real-world merger processing, continuously hosted ingestion, or an authenticated public data API. A public static preview is not a production deployment. Those capabilities require separate development and security review.
 
-See [architecture notes](docs/ARCHITECTURE.md), unit tests in tests/, and workflow runs under Actions.
+See [architecture notes](docs/ARCHITECTURE.md), [release readiness](docs/RELEASE_READINESS.md), unit tests in tests/, and workflow runs under Actions.

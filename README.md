@@ -34,12 +34,33 @@ python -m pytest tests/test_dashboard.py -q
 - **Notebooks:** `notebooks/verified_sec_2024_offline.ipynb` runs without network on the sourced filing, while `notebooks/sec_edgar_real_data.ipynb` fetches real companyfacts using an operator-provided SEC contact identity.
 
 Full evidence and limitations: [verified report](docs/EVIDENCE_VERIFICATION_2026_11_28.md).
+## v0.6: Indexed historical queries and verified SEC filing history
+
+Chronos now uses **bounded composite-index seeks** in SQLite to retrieve the
+most recent eligible observation at each required valid instant, avoiding
+full-history window ranking for small rolling windows. At 1M **synthetic**
+rows the measured median was **0.204 ms**, versus **61.898 ms** for the
+previous SQL plan, **28.446 ms** for pandas, and **17.739 ms** for Polars,
+on one narrowly defined 20-period query. These are **not general speedup
+guarantees**. All four results matched exactly.
+
+The project also includes a **real, source-linked six-record annual EPS
+history** from Apple's 2023 and 2024 SEC 10-K filings. These repeated
+comparatives are genuine disclosures, not evidence of actual restatements.
+To explore the historical cutoffs, run:
+
+~~~bash
+python examples/verified_sec_history.py
+~~~
+
+Or open `notebooks/verified_sec_two_filing_demo.ipynb`.
+Read [v0.6 measured evidence and limitations](docs/V0_6_PERFORMANCE_AND_SEC_EVIDENCE.md).
 ## Features
 
 - Append-only bitemporal SQLite and optional PostgreSQL observations with UTC times, exact decimal numbers, and database mutation guards.
 - Historical as-of reads: revisions entered later never rewrite earlier query results.
 - Corporate-action records (splits, cash dividends, symbol changes and simplified merger entitlements) with effective and knowledge timestamps. Backward price adjustment is opt-in and is **not** a total-return calculation.
-- Restricted query grammar with a Python reference evaluator, SQL filter pushdown, last-known revisions per date, rolling means, explanation output, and bounded in-memory caching.
+- Restricted query grammar with a Python reference evaluator, SQL filter pushdown, bounded indexed SQLite seeks, rolling means, explanation output, and bounded in-memory caching.
 - Data-quality heuristics for stale samples, unexpected date gaps, ratio outliers and revision counts.
 - Read-only localhost FastAPI endpoints for query, revision history, corporate actions, dataset overview and quality reports.
 - Self-contained responsive local research dashboard and deterministic fictional seed dataset.

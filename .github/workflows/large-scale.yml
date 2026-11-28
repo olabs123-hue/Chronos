@@ -1,0 +1,32 @@
+name: Chronos large-scale evidence
+on:
+  push:
+    paths:
+      - 'benchmarks/large_scale.py'
+      - '.github/workflows/large-scale.yml'
+  pull_request:
+    paths:
+      - 'benchmarks/large_scale.py'
+      - '.github/workflows/large-scale.yml'
+  workflow_dispatch:
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        rows: [100000, 1000000]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[dev,api]'
+      - name: Check exact answers then measure latency
+        run: python benchmarks/large_scale.py --rows ${{ matrix.rows }} --rounds 5 --output benchmark-results/large-${{ matrix.rows }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chronos-${{ matrix.rows }}-synthetic-evidence
+          path: benchmark-results/*.json
+          if-no-files-found: error

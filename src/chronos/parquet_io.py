@@ -7,13 +7,14 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 from decimal import Decimal
+from typing import Any
 from .model import Observation
 from .store import ChronosStore
 
 COLUMNS=("instrument","field","valid_at","known_at","value","source")
 EXPORT_COLUMNS=("revision_seq",)+COLUMNS
 
-def _arrow():
+def _arrow() -> tuple[Any, Any]:
     try:
         import pyarrow as pa
         import pyarrow.parquet as pq

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from .model import Observation, StoredObservation, utc_time
 
 SCHEMA = """
@@ -29,7 +30,7 @@ FOR EACH ROW EXECUTE FUNCTION chronos_forbid_mutation();
 """
 
 class PostgresChronosStore:
-    def __init__(self, dsn: str):
+    def __init__(self, dsn: str) -> None:
         try:
             import psycopg
         except ImportError as exc:
@@ -62,14 +63,14 @@ class PostgresChronosStore:
             self._db.close()
             raise
 
-    def __enter__(self): return self
-    def __exit__(self, *_): self.close()
-    def close(self): self._db.close()
+    def __enter__(self) -> PostgresChronosStore: return self
+    def __exit__(self, *_: object) -> None: self.close()
+    def close(self) -> None: self._db.close()
     @property
     def generation(self) -> int: return self._generation
 
     @staticmethod
-    def _row(row) -> StoredObservation:
+    def _row(row: tuple[Any, ...]) -> StoredObservation:
         return StoredObservation(row[0], Observation(row[1],row[2],row[3],row[4],Decimal(row[5]),row[6]))
 
     def append(self, observation: Observation) -> int:
@@ -80,6 +81,8 @@ class PostgresChronosStore:
                 (observation.instrument,observation.field,observation.valid_at,observation.known_at,
                  str(observation.value),observation.source)).fetchone()
         self._db.commit()
+        if row is None:
+            raise RuntimeError('PostgreSQL INSERT returned no identity')
         self._generation += 1
         return int(row[0])
 
@@ -122,4 +125,7 @@ class PostgresChronosStore:
         return sum(values,Decimal(0))/Decimal(len(values)) if window>1 else values[0]
 
     def count(self) -> int:
-        return int(self._db.execute("SELECT count(*) FROM chronos_observations").fetchone()[0])
+        row = self._db.execute("SELECT count(*) FROM chronos_observations").fetchone()
+        if row is None:
+            raise RuntimeError("PostgreSQL count returned no row")
+        return int(row[0])

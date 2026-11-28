@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime,timedelta
 from decimal import Decimal
 from .store import ChronosStore
+from .model import StoredObservation
 @dataclass(frozen=True)
 class QualityReport:
     instrument:str
@@ -18,7 +19,7 @@ def audit(store:ChronosStore,instrument:str,field:str,*,as_of:datetime,
           outlier_multiple:Decimal=Decimal("10"))->QualityReport:
     entries=[r for r in store.history(instrument,field)
              if r.observation.known_at<=as_of and r.observation.valid_at<=as_of]
-    latest={}
+    latest: dict[datetime, StoredObservation] = {}
     for row in entries:
         t=row.observation.valid_at
         old=latest.get(t)

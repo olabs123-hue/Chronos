@@ -15,7 +15,7 @@ from .quality import audit, QualityReport
 from .model import utc_time
 
 STATIC_INDEX=Path(__file__).resolve().parent/"static"/"index.html"
-app=FastAPI(title="Chronos point-in-time data",version="0.6.0",
+app=FastAPI(title="Chronos point-in-time data",version="0.7.0",
     description="Read-only localhost research console; synthetic demo is available via explicit seed command")
 
 def db_path()->str:

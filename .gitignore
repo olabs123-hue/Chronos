@@ -9,3 +9,9 @@ __pycache__/
 dist/
 build/
 *.sqlite3
+
+# Generated local financial-data evidence and databases
+evidence/
+benchmark-results/
+companyfacts.json
+chronos-*.parquet

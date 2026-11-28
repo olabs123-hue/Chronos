@@ -44,7 +44,7 @@ def test_parquet_rejects_untrusted_schema(tmp_path):
 
 def test_polars_arrow_equivalence_on_parquet(tmp_path):
     import polars as pl
-    import pyarrow.parquet as pq
+    from chronos.polars_query import execute_parquet,explain_parquet
     file=tmp_path/"truth.parquet"
     with ChronosStore() as db:
         db.append_many(OBS)
@@ -56,6 +56,8 @@ def test_polars_arrow_equivalence_on_parquet(tmp_path):
         (pl.col("known_at")<="2024-03-03T23:59:59.999999+00:00"))
     ordered=frame.sort(["valid_at","known_at"],descending=True).limit(1).collect()
     assert Decimal(ordered["value"][0])==expected
+    assert execute_parquet('eps(AAPL).as_of("2024-03-03")',file)=={"AAPL":expected}
+    assert "SCAN" in explain_parquet('eps(AAPL).as_of("2024-03-03")',file).upper()
 
 def test_postgres_matches_sqlite_for_pit_and_revision_queries():
     dsn=os.environ.get("CHRONOS_TEST_POSTGRES_DSN")

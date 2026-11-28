@@ -28,7 +28,7 @@ jobs:
       - name: Type check API and observation model
         run: python -m mypy --follow-imports=silent --ignore-missing-imports --disallow-untyped-defs src/chronos/api.py src/chronos/model.py
       - name: Type check every Chronos module
-        run: python -m mypy --check-untyped-defs --disallow-untyped-defs --ignore-missing-imports src/chronos
+        run: python -m mypy --strict --ignore-missing-imports src/chronos
       - run: python -m pytest -q
       - name: Check browser JavaScript syntax
         run: |

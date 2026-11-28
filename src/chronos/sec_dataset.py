@@ -21,7 +21,7 @@ from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.request import Request, urlopen
-from typing import Any, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from .store import ChronosStore
@@ -56,7 +56,7 @@ def download_raw_companyfacts(cik: int, *, user_agent: str) -> bytes:
         raw = response.read(100_000_001)
     if len(raw) > 100_000_000:
         raise ValueError("SEC companyfacts response exceeds 100 MB limit")
-    return raw
+    return cast(bytes, raw)
 
 
 @dataclass(frozen=True)

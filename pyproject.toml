@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chronos-pit-engine"
-version = "0.2.0"
+version = "0.3.0"
 description = "Point-in-time financial data engine"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,3 +19,9 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[project.scripts]
+chronos-demo = "chronos.demo_seed:main"
+
+[tool.setuptools.package-data]
+chronos = ["static/*.html"]

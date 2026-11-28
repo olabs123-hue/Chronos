@@ -2,6 +2,29 @@
 
 Chronos is an educational Python project for financial observation revisions and historical knowledge-cutoff queries. It is independent of Bloomberg and **not** Bloomberg Query Language (BQL). The example EPS/price values are fictional.
 
+## Standalone research dashboard
+
+Chronos has its own local web interface; it does not call TradeLoop or another application. The Python package includes the HTML dashboard, the FastAPI backend, SQLite data store, and seed command.
+
+~~~bash
+python -m pip install -e '.[dev,api]'
+python -m chronos.demo_seed --db chronos-demo.sqlite3
+# Windows PowerShell:
+$env:CHRONOS_DB = "chronos-demo.sqlite3"
+# macOS / Linux: export CHRONOS_DB=chronos-demo.sqlite3
+uvicorn chronos.api:app --host 127.0.0.1 --port 8000
+~~~
+
+Open **http://127.0.0.1:8000/** for the dashboard. Available sections: Overview, Query Lab, Revision Explorer, Corporate Actions, and Data Quality. The seeded records are explicitly **fictional**, including securities identified by familiar ticker symbols. Every dashboard endpoint is read-only. The seed command refuses to overwrite an existing database.
+
+Run its integration tests with:
+
+~~~bash
+python -m pytest tests/test_dashboard.py -q
+~~~
+
+**Security:** The app is for localhost exploration only. It has no authorization, rate limits, per-user access control or independent security assessment. Do not bind it to 0.0.0.0, put it on a public Render service, or expose your real datasets. A public read-only synthetic static preview would require a separate reviewed release.
+
 ## Features
 
 - Append-only bitemporal SQLite observations with UTC times, exact decimal numbers, and immutable database triggers.
@@ -9,7 +32,8 @@ Chronos is an educational Python project for financial observation revisions and
 - Corporate-action records (splits, cash dividends, symbol changes) with effective and knowledge timestamps. Backward price adjustment is opt-in and is **not** a total-return calculation.
 - Restricted query grammar with a Python reference evaluator, SQL filter pushdown, last-known revisions per date, rolling means, explanation output, and bounded in-memory caching.
 - Data-quality heuristics for stale samples, unexpected date gaps, ratio outliers and revision counts.
-- Read-only localhost FastAPI endpoints for query and quality reports.
+- Read-only localhost FastAPI endpoints for query, revision history, corporate actions, dataset overview and quality reports.
+- Self-contained responsive local research dashboard and deterministic fictional seed dataset.
 - Optional SEC EDGAR companyfacts parser and downloader. A filing date is a **day-level proxy** for known-at time, not verified publication time.
 - Synthetic pandas benchmark and property-based/differential tests, plus GitHub Actions.
 

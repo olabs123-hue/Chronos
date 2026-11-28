@@ -25,7 +25,7 @@ class Observation:
     value: Decimal
     source: str = "manual"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.instrument.strip() or not self.field.strip() or not self.source.strip():
             raise ValueError("instrument, field, and source cannot be blank")
         object.__setattr__(self, "valid_at", utc_time(self.valid_at))

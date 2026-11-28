@@ -73,15 +73,30 @@ class ChronosStore:
         return [str(r["detail"]) for r in rows]
     def latest_window(self,instrument:str,field:str,*,valid_at:datetime,as_of:datetime,window:int)->Decimal|None:
         if not 1<=window<=1000: raise ValueError("invalid window")
-        rows=self._db.execute("""WITH ranked AS (
-            SELECT value,valid_at,ROW_NUMBER() OVER
-            (PARTITION BY valid_at ORDER BY known_at DESC,id DESC) AS rn
-            FROM observations WHERE instrument=? AND field=? AND valid_at<=? AND known_at<=?)
-            SELECT value FROM ranked WHERE rn=1 ORDER BY valid_at DESC LIMIT ?""",
-            (instrument,field,stamp(valid_at),stamp(as_of),window)).fetchall()
-        if not rows:return None
-        values=[Decimal(r["value"]) for r in rows]
-        return sum(values,Decimal(0))/Decimal(len(values)) if window>1 else values[0]
+        # Keyset pagination visits only the most recent *distinct* valid instants.
+        # Each indexed seek returns the newest eligible revision for that instant.
+        # The older window-function query ranked ALL eligible rows, even for N=1.
+        # Preserve both cutoffs: valid time and when the observation became known.
+        cutoff = stamp(valid_at)
+        knowledge = stamp(as_of)
+        values: list[Decimal] = []
+        for position in range(window):
+            comparison = "<=" if position == 0 else "<"
+            row = self._db.execute(
+                "SELECT valid_at,value FROM observations "
+                "WHERE instrument=? AND field=? AND valid_at" + comparison +
+                "? AND known_at<=? "
+                "ORDER BY valid_at DESC,known_at DESC,id DESC LIMIT 1",
+                (instrument, field, cutoff, knowledge),
+            ).fetchone()
+            if row is None:
+                break
+            values.append(Decimal(row["value"]))
+            cutoff = str(row["valid_at"])
+        if not values:
+            return None
+        return (sum(values, Decimal(0)) / Decimal(len(values))
+                if window > 1 else values[0])
     def append_action(self,action)->int:
         from .actions import CorporateAction
         if not isinstance(action,CorporateAction):raise TypeError("expected CorporateAction")

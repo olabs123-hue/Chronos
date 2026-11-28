@@ -11,6 +11,7 @@ from .model import Observation
 from .store import ChronosStore
 
 COLUMNS=("instrument","field","valid_at","known_at","value","source")
+EXPORT_COLUMNS=("revision_seq",)+COLUMNS
 
 def _arrow():
     try:
@@ -23,11 +24,11 @@ def _arrow():
 def export_parquet(store:ChronosStore,path:str|Path)->int:
     """Export all current SQLite observation rows with no destructive rewriting."""
     pa,pq=_arrow()
-    data=store._db.execute("""SELECT instrument,field,valid_at,known_at,value,source
+    data=store._db.execute("""SELECT id,instrument,field,valid_at,known_at,value,source
                               FROM observations ORDER BY id""").fetchall()
-    rows=[{field:str(row[field]) for field in COLUMNS} for row in data]
-    schema=pa.schema([pa.field(field,pa.string(),nullable=False) for field in COLUMNS],
-                     metadata={b"chronos_schema":b"observations-v1",
+    rows=[{"revision_seq":int(row["id"]),**{field:str(row[field]) for field in COLUMNS}} for row in data]
+    schema=pa.schema([pa.field("revision_seq",pa.int64(),nullable=False)]+[pa.field(field,pa.string(),nullable=False) for field in COLUMNS],
+                     metadata={b"chronos_schema":b"observations-v2",
                                b"semantics":b"append-only UTC ISO8601; decimal string exact"})
     table=pa.Table.from_pylist(rows,schema=schema)
     path=Path(path)
@@ -41,9 +42,9 @@ def import_parquet(store:ChronosStore,path:str|Path,*,max_rows:int=1_000_000)->i
     parquet=pq.ParquetFile(str(path))
     if parquet.metadata.num_rows>max_rows:raise ValueError("Parquet row limit exceeded")
     schema=parquet.schema_arrow
-    if schema.metadata is None or schema.metadata.get(b"chronos_schema")!=b"observations-v1":
+    if schema.metadata is None or schema.metadata.get(b"chronos_schema")!=b"observations-v2":
         raise ValueError("Unsupported Chronos parquet schema")
-    if schema.names!=list(COLUMNS):raise ValueError("Unexpected parquet columns")
+    if schema.names!=list(EXPORT_COLUMNS):raise ValueError("Unexpected parquet columns")
     data=parquet.read().to_pylist()
     records=[Observation(row["instrument"],row["field"],datetime.fromisoformat(row["valid_at"]),
                datetime.fromisoformat(row["known_at"]),Decimal(row["value"]),row["source"])

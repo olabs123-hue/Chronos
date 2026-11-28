@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from .store import ChronosStore
 from .query import QueryEngine
-from .quality import audit
+from .quality import audit, QualityReport
 from .model import utc_time
 
 STATIC_INDEX=Path(__file__).resolve().parent/"static"/"index.html"
@@ -30,17 +30,17 @@ class QueryResponse(BaseModel):
     plan:str
 
 @app.get("/",include_in_schema=False)
-def dashboard():
+def dashboard() -> FileResponse:
     return FileResponse(STATIC_INDEX,media_type="text/html",
         headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
                  "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"})
 
 @app.get("/health")
-def health():
+def health() -> dict[str, str]:
     return {"status":"ok","service":"chronos"}
 
 @app.get("/query",response_model=QueryResponse)
-def query(expression:str=Query(min_length=1,max_length=512)):
+def query(expression:str=Query(min_length=1,max_length=512)) -> QueryResponse:
     try:
         with ChronosStore(db_path()) as store:
             engine=QueryEngine(store)
@@ -53,7 +53,7 @@ def query(expression:str=Query(min_length=1,max_length=512)):
 
 @app.get("/quality")
 def quality(instrument:str=Query(min_length=1,max_length=80),
-            field:str=Query(min_length=1,max_length=80),as_of:datetime=Query(...)):
+            field:str=Query(min_length=1,max_length=80),as_of:datetime=Query(...)) -> QualityReport:
     try:
         as_of=utc_time(as_of)
         with ChronosStore(db_path()) as store:
@@ -64,7 +64,7 @@ def quality(instrument:str=Query(min_length=1,max_length=80),
 @app.get("/history")
 def history(instrument:str=Query(min_length=1,max_length=80),
             field:str=Query(min_length=1,max_length=80),as_of:datetime=Query(...),
-            limit:int=Query(200,ge=1,le=500)):
+            limit:int=Query(200,ge=1,le=500)) -> dict[str, object]:
     try:
         cutoff=utc_time(as_of)
         with ChronosStore(db_path()) as store:
@@ -80,7 +80,7 @@ def history(instrument:str=Query(min_length=1,max_length=80),
 
 @app.get("/actions")
 def actions(instrument:str=Query(min_length=1,max_length=80),as_of:datetime=Query(...),
-            through:datetime=Query(...)):
+            through:datetime=Query(...)) -> dict[str, object]:
     try:
         as_of=utc_time(as_of)
         through=utc_time(through)
@@ -94,7 +94,7 @@ def actions(instrument:str=Query(min_length=1,max_length=80),as_of:datetime=Quer
         raise HTTPException(status_code=422,detail=str(exc)) from exc
 
 @app.get("/overview")
-def overview():
+def overview() -> dict[str, object]:
     with ChronosStore(db_path()) as store:
         db=store._db
         count=int(db.execute("SELECT COUNT(*) FROM observations").fetchone()[0])

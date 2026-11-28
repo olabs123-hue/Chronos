@@ -25,6 +25,15 @@ python -m pytest tests/test_dashboard.py -q
 
 **Security:** The app is for localhost exploration only. It has no authorization, rate limits, per-user access control or independent security assessment. Do not bind it to 0.0.0.0, put it on a public Render service, or expose your real datasets. A public read-only synthetic static preview would require a separate reviewed release.
 
+## Verification upgrade: real SEC evidence and million-row tests
+
+- **Real SEC filing:** verified Apple FY2024 10-K basic EPS (USD 6.11), accession `0000320193-24-000123`. This is a transcribed fact from an actual filing, not a claimed amendment or scraped companyfacts snapshot.
+- **Historical correctness:** 5,000 Hypothesis no-future histories, 1,000 Hypothesis differential histories, and 2,000 deterministic comparisons.
+- **Typed API:** CI runs scoped mypy checking for `api.py` and `model.py` (not project-wide strict typing).
+- **Benchmarks:** 100,000 and 1,000,000-row synthetic comparisons with p50/p95, exact answers and measured process RSS. SQLite was *slower* than pandas on the 1M-row benchmark; no universal speedup is claimed.
+- **Notebooks:** `notebooks/verified_sec_2024_offline.ipynb` runs without network on the sourced filing, while `notebooks/sec_edgar_real_data.ipynb` fetches real companyfacts using an operator-provided SEC contact identity.
+
+Full evidence and limitations: [verified report](docs/EVIDENCE_VERIFICATION_2026_11_28.md).
 ## Features
 
 - Append-only bitemporal SQLite and optional PostgreSQL observations with UTC times, exact decimal numbers, and database mutation guards.

@@ -1,8 +1,8 @@
 from datetime import datetime,timezone
 from decimal import Decimal
 from . import ChronosStore,Observation,QueryEngine
-def main():
-    def t(s):return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
+def main() -> None:
+    def t(s: str) -> datetime:return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
     with ChronosStore() as store:
         store.append(Observation("AAPL","eps",t("2023-12-31"),t("2024-02-01"),Decimal("2.00")))
         store.append(Observation("AAPL","eps",t("2023-12-31"),t("2024-04-10"),Decimal("1.95")))

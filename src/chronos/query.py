@@ -43,7 +43,7 @@ def reference(store:ChronosStore,plan:QueryPlan)->dict[str,Decimal|None]:
         answer[symbol]=(sum(values,Decimal(0))/Decimal(len(values)) if plan.window>1 else values[0]) if values else None
     return answer
 class QueryEngine:
-    def __init__(self,store:ChronosStore,*,cache_size:int=128):
+    def __init__(self,store:ChronosStore,*,cache_size:int=128) -> None:
         if cache_size<0:raise ValueError("invalid cache size")
         self.store=store
         self.cache_size=cache_size

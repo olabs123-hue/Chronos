@@ -44,7 +44,7 @@ def seed(path:str|Path)->dict[str,int]:
         for action in actions:db.append_action(action)
         return {"observations":db.count(),"actions":len(actions)}
 
-def main():
+def main() -> None:
     parser=argparse.ArgumentParser()
     parser.add_argument("--db",default="chronos-demo.sqlite3")
     args=parser.parse_args()

@@ -5,6 +5,8 @@ from pathlib import Path
 from datetime import datetime
 from decimal import Decimal
 from .model import Observation, StoredObservation, utc_time
+from .actions import CorporateAction
+from typing import Any
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS observations (
@@ -29,16 +31,16 @@ def stamp(value:datetime)->str:
     return utc_time(value).isoformat(timespec="microseconds")
 
 class ChronosStore:
-    def __init__(self, db_path:str|Path=":memory:"):
+    def __init__(self, db_path:str|Path=":memory:") -> None:
         self._db=sqlite3.connect(str(db_path))
         self._db.row_factory=sqlite3.Row
         self._db.executescript(SCHEMA)
         self._generation=0
-    def __enter__(self): return self
-    def __exit__(self,*_): self.close()
-    def close(self): self._db.close()
+    def __enter__(self) -> ChronosStore: return self
+    def __exit__(self,*_: object) -> None: self.close()
+    def close(self) -> None: self._db.close()
     @property
-    def generation(self): return self._generation
+    def generation(self) -> int: return self._generation
     def append(self, observation:Observation)->int:
         with self._db:
             cur=self._db.execute("INSERT INTO observations(instrument,field,valid_at,known_at,value,source) VALUES (?,?,?,?,?,?)",
@@ -53,7 +55,7 @@ class ChronosStore:
             self._db.executemany("INSERT INTO observations(instrument,field,valid_at,known_at,value,source) VALUES(?,?,?,?,?,?)",records)
         self._generation+=1
     @staticmethod
-    def _parse(row)->StoredObservation:
+    def _parse(row: sqlite3.Row) -> StoredObservation:
         return StoredObservation(int(row["id"]),Observation(str(row["instrument"]),str(row["field"]),
             datetime.fromisoformat(row["valid_at"]),datetime.fromisoformat(row["known_at"]),
             Decimal(row["value"]),str(row["source"])))
@@ -99,7 +101,7 @@ class ChronosStore:
             return None
         return (sum(values, Decimal(0)) / Decimal(len(values))
                 if window > 1 else values[0])
-    def append_action(self,action)->int:
+    def append_action(self,action:CorporateAction)->int:
         from .actions import CorporateAction
         if not isinstance(action,CorporateAction):raise TypeError("expected CorporateAction")
         with self._db:
@@ -111,7 +113,7 @@ class ChronosStore:
         if cur.lastrowid is None:
             raise RuntimeError('SQLite insert did not return a row id')
         return int(cur.lastrowid)
-    def actions_as_of(self,instrument:str,*,as_of:datetime,through:datetime):
+    def actions_as_of(self,instrument:str,*,as_of:datetime,through:datetime)->list[CorporateAction]:
         from .actions import CorporateAction
         rows=self._db.execute("""SELECT * FROM corporate_actions WHERE instrument=? AND known_at<=?
             AND effective_at<=? ORDER BY effective_at,known_at,id""",

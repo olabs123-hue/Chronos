@@ -14,7 +14,7 @@ class CorporateAction:
     denominator:Decimal=Decimal("1")
     cash:Decimal=Decimal("0")
     new_symbol:str=""
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.instrument.strip() or self.kind not in ("split","cash_dividend","symbol_change","merger"):
             raise ValueError("invalid action")
         object.__setattr__(self,"effective_at",utc_time(self.effective_at))

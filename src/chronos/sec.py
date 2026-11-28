@@ -4,11 +4,12 @@ from datetime import date,datetime,time,timezone
 from decimal import Decimal
 from pathlib import Path
 import json
+from typing import Any
 from urllib.request import Request,urlopen
 from .model import Observation
 from .store import ChronosStore
 
-def observations_from_companyfacts(document:dict,*,taxonomy:str,tag:str,unit:str,
+def observations_from_companyfacts(document:dict[str, Any],*,taxonomy:str,tag:str,unit:str,
                                    instrument:str,limit:int=10000)->list[Observation]:
     if not 1<=limit<=100000:raise ValueError("invalid limit")
     entries=document["facts"][taxonomy][tag]["units"][unit]
@@ -26,7 +27,7 @@ def observations_from_companyfacts(document:dict,*,taxonomy:str,tag:str,unit:str
         if len(result)>=limit:break
     return result
 
-def download_companyfacts(cik:int,*,user_agent:str,timeout:float=15)->dict:
+def download_companyfacts(cik:int,*,user_agent:str,timeout:float=15)->dict[str, Any]:
     if not 1<=cik<=9999999999:raise ValueError("invalid CIK")
     if not user_agent.strip() or "@" not in user_agent:
         raise ValueError("SEC requests need identifying User-Agent containing email")

@@ -1,0 +1,51 @@
+{
+  "title": "Microsoft SEC Form 10-K annual basic EPS comparative disclosures",
+  "data_origin": "Real values manually checked against official SEC Forms 10-K (not SEC companyfacts API responses)",
+  "unit": "USD/shares",
+  "instrument": "MSFT",
+  "field": "EarningsPerShareBasic",
+  "cik": 789019,
+  "filings": [
+    {
+      "accession": "0000950170-23-035122",
+      "filed": "2023-07-27",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017023035122/msft-20230630.htm",
+      "filing_index_url": "https://www.sec.gov/Archives/edgar/data/789019/0000950170-23-035122-index.htm",
+      "facts": [
+        {
+          "period_end": "2023-06-30",
+          "value": "9.72"
+        },
+        {
+          "period_end": "2022-06-30",
+          "value": "9.70"
+        },
+        {
+          "period_end": "2021-06-30",
+          "value": "8.12"
+        }
+      ]
+    },
+    {
+      "accession": "0000950170-24-087843",
+      "filed": "2024-07-30",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm",
+      "filing_index_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/0000950170-24-087843-index.htm",
+      "facts": [
+        {
+          "period_end": "2024-06-30",
+          "value": "11.86"
+        },
+        {
+          "period_end": "2023-06-30",
+          "value": "9.72"
+        },
+        {
+          "period_end": "2022-06-30",
+          "value": "9.70"
+        }
+      ]
+    }
+  ],
+  "limitations": "Real reported EPS manually extracted from 10-Ks, NOT a live SEC companyfacts API response or a raw-response hash-verified dataset. Filing-day 23:59:59 UTC is only an availability proxy; repeat comparative periods are not necessarily restatements."
+}

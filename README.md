@@ -1,6 +1,6 @@
 # Chronos — Point-in-Time Financial Data & Query Engine
 
-Chronos is an educational Python project for financial observation revisions and historical knowledge-cutoff queries. It is independent of Bloomberg and **not** Bloomberg Query Language (BQL). The example EPS/price values are fictional.
+Chronos is an independent educational Python project for financial observation revisions and historical knowledge-cutoff queries. Its seeded example EPS/price values are fictional.
 
 ## Standalone research dashboard
 

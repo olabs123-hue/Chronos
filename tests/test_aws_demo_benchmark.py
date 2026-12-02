@@ -49,3 +49,33 @@ def test_correctness_gates_latency_metrics():
     assert r["failed_requests"] == 2
     assert r["p50_ms"] == 10.0
     assert r["p95_ms"] == 30.0
+
+
+def test_invalid_json_http_200_counts_as_failed(monkeypatch):
+    b = _bench()
+
+    class FakeResponse:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, limit):
+            return b"<not-json>"
+
+    monkeypatch.setattr(b, "sign_headers", lambda *args, **kwargs: {})
+    monkeypatch.setattr(b, "urlopen", lambda request, timeout: FakeResponse())
+    elapsed, status, payload = b.sample(
+        "https://example.execute-api.eu-west-1.amazonaws.com/query?expression=x",
+        region="eu-west-1", credentials=object(), timeout=2,
+    )
+    assert elapsed >= 0
+    assert status == 0
+    assert payload is None
+    report = b.evaluate([(elapsed, status, payload)], "2.00")
+    assert report["failed_requests"] == 1
+    assert report["successful_correct_responses"] == 0
+    assert report["p95_ms"] is None

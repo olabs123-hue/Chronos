@@ -23,3 +23,6 @@ build/
 **/*.tfstate
 **/*.tfstate.*
 **/*.tfplan
+
+# Local AWS benchmark evidence (review/redact before publishing)
+aws-demo-results.json

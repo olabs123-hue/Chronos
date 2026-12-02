@@ -22,7 +22,7 @@ API Gateway HTTP API (GET /health, GET /query; AWS_IAM for BOTH)
 Lambda Python 3.12 + Chronos QueryEngine -- GetObject --> Private S3 bucket
     |                                                 (fictional SQLite)
     v
-CloudWatch Logs (7 days) + CloudWatch request/latency dashboard
+CloudWatch Logs (7 days) + CloudWatch p50/p95 latency and request-count dashboard
 ```
 
 The source snapshot is copied to Lambda `/tmp`, so SQL schema initialization
@@ -68,6 +68,53 @@ the API route may call it. No public HTML dashboard is deployed.
    are rejected. Query for example:
    `eps(AAPL).as_of("2024-03-03")`.
 
+
+## Benchmark signed requests and collect evidence
+
+**Do this only after configuring a $5 AWS Budget alert** under Billing and
+Cost Management → Budgets. An alert is not a spend cap. Check your account's
+actual usage and rates first.
+
+The demo API is **IAM-protected**. Grant your testing AWS identity
+`execute-api:Invoke` only for the demo's GET /query and GET /health
+execution ARNs. These are *client* permissions, separate from the Lambda's
+S3 read role. Configure an AWS CLI SSO profile or short-lived credentials
+on your laptop; never put AWS credentials in the repository.
+
+After a successful reviewed `terraform apply` and upload of the fictional
+SQLite snapshot, run this from the repository root:
+
+```bash
+aws sts get-caller-identity
+python -m pip install botocore
+python aws_demo/benchmark_signed.py \
+  --url "$(terraform -chdir=aws_demo/terraform output -raw api_url)" \
+  --region eu-west-1 --requests 200 --interval 1.1 \
+  --output aws-demo-results.json
+```
+
+The script uses SigV4 signing and sequential requests at approximately
+1.1-second intervals to respect the demo's one-request-per-second throttle.
+It verifies HTTP 200 and the fictional `AAPL=2.00` result on *every*
+request, exits nonzero on failures, and writes a JSON report.
+
+The JSON p50/p95 numbers are **client-observed round-trip** latency over
+correct responses. Do not claim performance if any requests failed.
+
+Open **CloudWatch → Dashboards → chronos-demo-ACCOUNT_ID-request-metrics**,
+choose the benchmark window, and screenshot the API Gateway **p50, p95,
+and Count** widgets. CloudWatch captures API-side metrics, which can differ
+from client round-trip timings. Each CloudWatch 60-second bucket is a
+separate observation; do **not** label its p95 as a p95 over all 200
+requests. The JSON report covers the complete sample.
+
+Only after verifying the deployment should you record:
+deployment date, region, Lambda memory (256 MB), request count,
+success count, p50/p95 values, evidence screenshot, and the actual
+teardown date. Cold/warm starts are **not classified** by the script.
+Check screenshots and JSON for identifying or confidential information
+before committing them.
+
 ## Tear down your demo
 
 After collecting evidence, from the same working directory and Terraform state
@@ -109,11 +156,11 @@ uses local state only and must not be mixed with remote deployments.
 ## Tests and CV claims
 
 ```bash
-python -m pytest -q tests/test_aws_demo_handler.py
+python -m pytest -q tests/test_aws_demo_handler.py tests/test_aws_demo_benchmark.py
 bash aws_demo/build_lambda.sh
 ```
 
 After deploying and verifying costs, read-only protections and auth, measure
 p50/p95 under a specified workload and include the request count, region,
 memory size and cold/warm scope. **Only then** add deployed AWS skills, a
-CloudWatch screenshot or real latency numbers to the CV.
+CloudWatch screenshot or real latency numbers to the CV. After tearing down the infrastructure, say **previously deployed and benchmarked**, not **currently hosted**.

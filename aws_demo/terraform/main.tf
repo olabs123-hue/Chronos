@@ -6,13 +6,11 @@ locals {
 
 resource "aws_s3_bucket" "snapshot" {
   bucket        = "${local.prefix}-snapshots"
-  force_destroy = false
+  # Disposable fictional-only data bucket: destroy removes all object versions.
+  force_destroy = true
   tags = {
     Project = "Chronos"
     Purpose = "Private synthetic demo"
-  }
-  lifecycle {
-    prevent_destroy = true
   }
 }
 
@@ -108,8 +106,8 @@ resource "aws_cloudwatch_log_group" "lambda" {
 }
 
 resource "aws_apigatewayv2_api" "query" {
-  name                       = "${local.prefix}-api"
-  protocol_type              = "HTTP"
+  name                         = "${local.prefix}-api"
+  protocol_type                = "HTTP"
   disable_execute_api_endpoint = false
 }
 

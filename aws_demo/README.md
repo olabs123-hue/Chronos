@@ -42,8 +42,8 @@ the API route may call it. No public HTML dashboard is deployed.
    python -m pip install -e '.[dev,api]'
    python -m chronos.demo_seed --db chronos-demo.sqlite3
    bash aws_demo/build_lambda.sh
-   terraform -chdir=aws_demo/terraform init
-   terraform -chdir=aws_demo/terraform fmt -check
+   terraform -chdir=aws_demo/terraform init -backend=false
+   terraform -chdir=aws_demo/terraform fmt
    terraform -chdir=aws_demo/terraform validate
    terraform -chdir=aws_demo/terraform plan
    ```
@@ -69,22 +69,23 @@ the API route may call it. No public HTML dashboard is deployed.
 
 The static-check workflow runs on pull requests/pushes but creates **no AWS
 resources**. A separate `workflow_dispatch` action only runs when you
-manually enter `DEPLOY`, and it requires the `aws-chronos` GitHub
-Environment and an AWS role ARN in repository variable
-`CHRONOS_AWS_DEPLOY_ROLE_ARN`. Protect that environment with approvals.
+manually enter `DEPLOY`. It requires the protected `aws-chronos` GitHub
+Environment, a deployment role ARN in `CHRONOS_AWS_DEPLOY_ROLE_ARN`,
+and an **existing, separately secured Terraform state S3 bucket**
+in `CHRONOS_TF_STATE_BUCKET`. The workflow uses S3 native lockfiles. Protect that environment with approvals.
 
 The IAM role must trust GitHub's OIDC provider *only* for this repository and
 environment (`repo:olabs123-hue/Chronos:environment:aws-chronos`),
 with audience `sts.amazonaws.com`. Give it narrowly scoped infrastructure
 permissions. Do not add static AWS credentials.
 
-**Before enabling the manual workflow:** configure a persistent, encrypted
-Terraform S3 backend with state locking and access controls. The workflow as
-committed uses Terraform's default local state and **must not be run on
-ephemeral GitHub runners in its present form**. For initial testing, prefer
-local `terraform plan`, explicit local `apply` and a manually reviewed
-deployment procedure. GitHub OIDC must not be configured to allow an
-unreviewed deployment from arbitrary refs.
+**Before enabling the manual workflow:** provision the separate state bucket
+with encryption, blocked public access, versioning and tight IAM permissions.
+Create the GitHub environment with required reviewers, set the two variables,
+and restrict the OIDC role to that environment. The remote state bucket is not
+created by this stack (to avoid bootstrapping state with itself). Never run
+this workflow until that setup is complete. The local `-backend=false` example
+uses local state only and must not be mixed with remote deployments.
 
 ## Tests and CV claims
 

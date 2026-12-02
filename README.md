@@ -187,3 +187,11 @@ Known-at values supplied by callers cannot be independently verified. SEC filed-
 The project does not implement arbitrary query expressions, a full valid-interval engine, complete real-world merger processing, continuously hosted ingestion, or an authenticated public data API. A public static preview is not a production deployment. Those capabilities require separate development and security review.
 
 See [architecture notes](docs/ARCHITECTURE.md), [release readiness](docs/RELEASE_READINESS.md), unit tests in tests/, and workflow runs under Actions.
+
+## AWS proof-of-concept (not deployed)
+
+An optional, IAM-protected **fictional-data** Lambda/S3/API Gateway/Terraform
+blueprint is available in [aws_demo/README.md](aws_demo/README.md). Its
+offline tests and CI checks do **not** establish an AWS deployment or live
+cloud latency. The localhost-only research API remains private; do not publish
+it unchanged. No free-tier or zero-cost claim is made.

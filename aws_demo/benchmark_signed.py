@@ -52,7 +52,7 @@ def sample(url: str, *, region: str, credentials: object, timeout: float) -> tup
         code = exc.code
         data = None
         exc.close()
-    except (URLError, TimeoutError, OSError):
+    except (json.JSONDecodeError, URLError, TimeoutError, OSError):
         code = 0
         data = None
     elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000

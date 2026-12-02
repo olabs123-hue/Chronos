@@ -1,0 +1,51 @@
+"""No-network tests for the signed AWS demo benchmark."""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import pytest
+
+
+def _bench():
+    path = Path(__file__).resolve().parents[1] / "aws_demo" / "benchmark_signed.py"
+    spec = importlib.util.spec_from_file_location("signed_benchmark", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_percentile_nearest_rank():
+    b = _bench()
+    assert b.percentile([5.0, 4.0, 1.0, 3.0, 2.0], 50) == 3.0
+    assert b.percentile([5.0, 4.0, 1.0, 3.0, 2.0], 95) == 5.0
+    with pytest.raises(ValueError):
+        b.percentile([], 95)
+
+
+def test_signed_request_url_encodes_expression():
+    b = _bench()
+    url = b.request_url("https://example.execute-api.eu-west-1.amazonaws.com/", 'eps(AAPL).as_of("2024-03-03")')
+    assert url.startswith("https://example.execute-api.eu-west-1.amazonaws.com/query?")
+    assert "expression=" in url
+    assert "%22" in url
+    with pytest.raises(ValueError):
+        b.request_url("http://example.com", "test")
+    with pytest.raises(ValueError):
+        b.request_url("https://example.com?token=secret", "test")
+
+
+def test_correctness_gates_latency_metrics():
+    b = _bench()
+    data = [
+        (10.0, 200, {"values": {"AAPL": "2.00"}}),
+        (30.0, 200, {"values": {"AAPL": "2.00"}}),
+        (50.0, 200, {"values": {"AAPL": "INCORRECT"}}),
+        (40.0, 403, {}),
+    ]
+    r = b.evaluate(data, "2.00")
+    assert r["requests"] == 4
+    assert r["successful_correct_responses"] == 2
+    assert r["failed_requests"] == 2
+    assert r["p50_ms"] == 10.0
+    assert r["p95_ms"] == 30.0

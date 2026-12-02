@@ -33,7 +33,7 @@ the API route may call it. No public HTML dashboard is deployed.
 
 1. Check AWS region prices, eligible free-tier credits, account quotas and
    expected bill. Free-tier eligibility varies and **zero cost is not promised**.
-   Set a budget alert yourself. Terraform S3 bucket has `prevent_destroy`.
+   Set a **$5 AWS budget alert** yourself (alerts are notifications, not spending caps). The S3 bucket is intentionally disposable and uses `force_destroy = true`: `terraform destroy` will irreversibly delete its object versions, so upload fictional data only.
 2. Install Terraform, AWS CLI and Python 3.12. Configure an AWS account
    with least-privilege access; do not commit AWS keys.
 3. Create a **fictional** snapshot locally:
@@ -43,13 +43,16 @@ the API route may call it. No public HTML dashboard is deployed.
    python -m chronos.demo_seed --db chronos-demo.sqlite3
    bash aws_demo/build_lambda.sh
    terraform -chdir=aws_demo/terraform init -backend=false
-   terraform -chdir=aws_demo/terraform fmt
+   terraform -chdir=aws_demo/terraform fmt -check -recursive
    terraform -chdir=aws_demo/terraform validate
    terraform -chdir=aws_demo/terraform plan
    ```
 
-4. Review the plan and account costs before explicitly running
-   `terraform -chdir=aws_demo/terraform apply`.
+4. For a **local, one-off demo**, review the plan and estimated costs before explicitly running
+   `terraform -chdir=aws_demo/terraform apply`. Keep the same local Terraform state
+   file until teardown. The S3 backend in this repository is configured for the
+   separate GitHub Actions remote deployment; do not combine local and remote
+   state without a deliberate migration.
 5. Upload the fictional snapshot to the *private* bucket reported by
    `terraform output -raw snapshot_bucket`:
 
@@ -64,6 +67,22 @@ the API route may call it. No public HTML dashboard is deployed.
    grant is **not** created by the Terraform. Verify that unsigned calls
    are rejected. Query for example:
    `eps(AAPL).as_of("2024-03-03")`.
+
+## Tear down your demo
+
+After collecting evidence, from the same working directory and Terraform state
+used for creation, run:
+
+```bash
+terraform -chdir=aws_demo/terraform destroy
+```
+
+Carefully review the destroy plan. This removes the **entire fictional-data S3
+bucket including all object versions**, along with managed Lambda, API Gateway,
+and other demo resources. A separate Terraform remote-state bucket, if created,
+remains outside this stack and must be managed separately. Confirm the resources
+and AWS billing dashboard afterward: **destroy does not guarantee a zero bill**
+for prior usage, delayed charges, or separately created services.
 
 ## GitHub Actions deployment (disabled unless explicitly triggered)
 

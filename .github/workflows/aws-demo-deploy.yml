@@ -1,0 +1,35 @@
+name: AWS demo deployment (manual only)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DEPLOY to acknowledge AWS resources may incur charges'
+        type: string
+        required: true
+jobs:
+  deploy:
+    if: inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-latest
+    environment: aws-chronos
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: hashicorp/setup-terraform@v3
+      - name: Build query Lambda
+        run: bash aws_demo/build_lambda.sh
+      - name: Assume deployment role through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-west-1
+          role-to-assume: ${{ vars.CHRONOS_AWS_DEPLOY_ROLE_ARN }}
+      - name: Terraform initialize
+        run: terraform -chdir=aws_demo/terraform init
+      - name: Terraform preview
+        run: terraform -chdir=aws_demo/terraform plan -out=chronos.tfplan
+      - name: Apply explicitly approved plan
+        run: terraform -chdir=aws_demo/terraform apply -auto-approve chronos.tfplan

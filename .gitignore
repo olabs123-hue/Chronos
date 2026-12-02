@@ -15,3 +15,11 @@ evidence/
 benchmark-results/
 companyfacts.json
 chronos-*.parquet
+
+# Local AWS demo packaging and Terraform state
+build/
+**/.terraform/
+**/.terraform.lock.hcl
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan

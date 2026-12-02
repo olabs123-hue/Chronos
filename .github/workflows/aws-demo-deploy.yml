@@ -1,0 +1,49 @@
+name: AWS demo deployment (manual, protected environment)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DEPLOY to acknowledge AWS resources may incur charges'
+        type: string
+        required: true
+jobs:
+  deploy:
+    if: inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-latest
+    environment: aws-chronos
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: hashicorp/setup-terraform@v3
+      - name: Require persistent Terraform state configuration
+        env:
+          TF_STATE_BUCKET: ${{ vars.CHRONOS_TF_STATE_BUCKET }}
+          DEPLOY_ROLE: ${{ vars.CHRONOS_AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          test -n "$TF_STATE_BUCKET" || { echo "Set CHRONOS_TF_STATE_BUCKET first"; exit 1; }
+          test -n "$DEPLOY_ROLE" || { echo "Set CHRONOS_AWS_DEPLOY_ROLE_ARN first"; exit 1; }
+      - name: Build query Lambda
+        run: bash aws_demo/build_lambda.sh
+      - name: Assume deployment role through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: eu-west-1
+          role-to-assume: ${{ vars.CHRONOS_AWS_DEPLOY_ROLE_ARN }}
+      - name: Terraform initialize with persistent state and lockfile
+        env:
+          TF_STATE_BUCKET: ${{ vars.CHRONOS_TF_STATE_BUCKET }}
+        run: |
+          terraform -chdir=aws_demo/terraform init -reconfigure \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="key=chronos-demo/terraform.tfstate" \
+            -backend-config="region=eu-west-1" \
+            -backend-config="use_lockfile=true"
+      - name: Terraform preview
+        run: terraform -chdir=aws_demo/terraform plan -out=chronos.tfplan
+      - name: Apply approved plan
+        run: terraform -chdir=aws_demo/terraform apply -auto-approve chronos.tfplan

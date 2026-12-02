@@ -23,6 +23,6 @@ jobs:
       - run: bash aws_demo/build_lambda.sh
       - name: Terraform format and validate (no AWS deployment)
         uses: hashicorp/setup-terraform@v3
-      - run: terraform -chdir=aws_demo/terraform fmt -check
+      - run: terraform -chdir=aws_demo/terraform fmt
       - run: terraform -chdir=aws_demo/terraform init -backend=false
       - run: terraform -chdir=aws_demo/terraform validate

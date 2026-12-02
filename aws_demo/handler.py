@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from pathlib import Path
 
 from chronos.query import QueryEngine
@@ -89,7 +88,8 @@ def handler(event: dict[str, object], context: object) -> dict[str, object]:
             })
     except ValueError as exc:
         return _reply(422, {"error": str(exc)})
-    except Exception:
-        # Do not leak S3 or internal details to requesters.
-        print("Chronos demo query failed", flush=True)
+    except Exception as exc:
+        # Exception class only: useful for CloudWatch triage without leaking
+        # credentials, S3 object keys, database values or stack traces.
+        print(f"Chronos demo query failed: {type(exc).__name__}", flush=True)
         return _reply(500, {"error": "Unable to process request"})

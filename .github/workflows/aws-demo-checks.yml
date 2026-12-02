@@ -3,12 +3,12 @@ on:
   push:
     paths:
       - 'aws_demo/**'
-      - 'tests/test_aws_demo_handler.py'
+      - 'tests/test_aws_demo_*.py'
       - '.github/workflows/aws-demo-checks.yml'
   pull_request:
     paths:
       - 'aws_demo/**'
-      - 'tests/test_aws_demo_handler.py'
+      - 'tests/test_aws_demo_*.py'
       - '.github/workflows/aws-demo-checks.yml'
 jobs:
   check:
@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e '.[dev,api]'
-      - run: python -m pytest -q tests/test_aws_demo_handler.py
+      - run: python -m pytest -q tests/test_aws_demo_handler.py tests/test_aws_demo_benchmark.py
       - run: bash aws_demo/build_lambda.sh
       - name: Terraform format and validate (no AWS deployment)
         uses: hashicorp/setup-terraform@v3

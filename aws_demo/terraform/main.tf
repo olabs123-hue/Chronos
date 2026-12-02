@@ -153,21 +153,40 @@ resource "aws_lambda_permission" "api" {
 resource "aws_cloudwatch_dashboard" "requests" {
   dashboard_name = "${local.prefix}-request-metrics"
   dashboard_body = jsonencode({
-    widgets = [{
-      type   = "metric"
-      x      = 0
-      y      = 0
-      width  = 12
-      height = 6
-      properties = {
-        region = var.aws_region
-        title  = "Chronos API latency and requests"
-        metrics = [
-          ["AWS/ApiGateway", "Latency", "ApiId", aws_apigatewayv2_api.query.id, { stat = "p95" }],
-          [".", "Count", ".", ".", { stat = "Sum", yAxis = "right" }]
-        ]
-        period = 300
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          region = var.aws_region
+          title  = "API Gateway request latency (p50/p95)"
+          metrics = [
+            ["AWS/ApiGateway", "Latency", "ApiId", aws_apigatewayv2_api.query.id, "Stage", aws_apigatewayv2_stage.default.name, { stat = "p50" }],
+            [".", ".", ".", ".", ".", ".", { stat = "p95" }]
+          ]
+          period = 60
+          view   = "timeSeries"
+        }
+      },
+      {
+        type   = "metric"
+        x      = 0
+        y      = 6
+        width  = 12
+        height = 6
+        properties = {
+          region = var.aws_region
+          title  = "API Gateway request count"
+          metrics = [
+            ["AWS/ApiGateway", "Count", "ApiId", aws_apigatewayv2_api.query.id, "Stage", aws_apigatewayv2_stage.default.name, { stat = "Sum" }]
+          ]
+          period = 60
+          view   = "timeSeries"
+        }
       }
-    }]
+    ]
   })
 }

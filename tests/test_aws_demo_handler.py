@@ -48,3 +48,18 @@ def test_real_query_engine_with_fictional_snapshot(monkeypatch, tmp_path):
     assert payload["values"]["AAPL"] == "2.00"
     assert payload["data"] == "fictional research demo snapshot"
     assert h.handler(_event("/query", "not an expression"), None)["statusCode"] == 422
+
+
+def test_internal_failure_logs_exception_type_only(monkeypatch, capsys):
+    h = _load()
+
+    def failure():
+        raise RuntimeError("private bucket name and internal details")
+
+    monkeypatch.setattr(h, "_download_snapshot", failure)
+    response = h.handler(_event("/query", 'eps(AAPL).as_of("2024-03-03")'), None)
+    assert response["statusCode"] == 500
+    assert "private bucket" not in response["body"]
+    log = capsys.readouterr().out
+    assert "RuntimeError" in log
+    assert "private bucket" not in log

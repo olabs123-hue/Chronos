@@ -5,7 +5,7 @@ locals {
 }
 
 resource "aws_s3_bucket" "snapshot" {
-  bucket        = "${local.prefix}-snapshots"
+  bucket = "${local.prefix}-snapshots"
   # Disposable fictional-only data bucket: destroy removes all object versions.
   force_destroy = true
   tags = {
